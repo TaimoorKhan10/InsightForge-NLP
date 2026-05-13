@@ -41,28 +41,35 @@ def main():
     # Set logging level
     logging.getLogger().setLevel(getattr(logging, args.log_level))
     
+    # Initialize configuration
+    config = None
+    host = args.host
+    port = args.port
+    
     # Load configuration if provided
     if args.config:
         config = Config(args.config)
-        # Override with command line arguments
-        if args.host:
+        # Override with command line arguments (command line takes precedence)
+        if args.host != '0.0.0.0':  # Only override if explicitly set
             config.set('api.host', args.host)
-        if args.port:
+        if args.port != 8000:  # Only override if explicitly set
             config.set('api.port', args.port)
-    else:
-        # Use command line arguments directly
-        host = args.host
-        port = args.port
+        # Get values from config
+        host = config.get('api.host', args.host)
+        port = config.get('api.port', args.port)
     
     # Log startup information
-    logger.info(f"Starting InsightForge-NLP API on {args.host}:{args.port}")
-    logger.info(f"API documentation will be available at http://{args.host}:{args.port}/docs")
+    logger.info(f"Starting InsightForge-NLP API on {host}:{port}")
+    logger.info(f"API documentation will be available at http://{host}:{port}/docs")
+    logger.info(f"Log level: {args.log_level}")
+    if args.reload:
+        logger.info("Auto-reload enabled for development")
     
     # Run the API server
     uvicorn.run(
         "app.api.main:app",
-        host=args.host,
-        port=args.port,
+        host=host,
+        port=port,
         reload=args.reload,
         log_level=args.log_level.lower()
     )
